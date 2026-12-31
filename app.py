@@ -1,13 +1,14 @@
 import asyncio
 import logging
 import os
+import math
 from dotenv import load_dotenv
 from aiogram import Bot, Dispatcher, F
 from aiogram.filters import CommandStart, Command
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.fsm.storage.memory import MemoryStorage
-from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, CallbackQuery, Message
+from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, CallbackQuery, Message, FSInputFile
 
 # ================= НАСТРОЙКИ =================
 load_dotenv() 
@@ -16,13 +17,14 @@ ADMIN_ID = int(os.getenv("ADMIN_ID"))
 CHANNEL_FURRY_ID = int(os.getenv("CHANNEL_FURRY_ID"))
 CHANNEL_PREMIUM_ID = int(os.getenv("CHANNEL_PREMIUM_ID"))
 CHANNEL_LILI_ID = int(os.getenv("CHANNEL_LILI_ID"))
+DISCOUNT_PERCENT = int(os.getenv("DISCOUNT_PERCENT"))
 # =============================================
 
 PRICES = {
-    "furry": {"week": 250, "month": 370, "forever": 700, "name": "FURRY 🐱"},
-    "premium": {"week": 300, "month": 500, "forever": 1000, "name": "🔥 PREMIUM 🔥"},
-    "lili": {"week": 350, "month": 500, "forever": 1200, "name": "L#LI 💎"},
-    "all": {"forever": 1600, "name": "👑 ВСЕ СРАЗУ 👑"}
+    "furry": {"week": math.ceil(250 - ((250/100)*DISCOUNT_PERCENT)), "month": math.ceil(370 - ((370/100)*DISCOUNT_PERCENT)), "forever": math.ceil(700 - ((700/100)*DISCOUNT_PERCENT)), "name": "FURRY 🐱"},
+    "premium": {"week": math.ceil(300 - ((300/100)*DISCOUNT_PERCENT)), "month": math.ceil(500 - ((500/100)*DISCOUNT_PERCENT)), "forever": math.ceil(1000 - ((1000/100)*DISCOUNT_PERCENT)), "name": "🔥 PREMIUM 🔥"},
+    "lili": {"week": math.ceil(350 - ((350/100)*DISCOUNT_PERCENT)), "month": math.ceil(500 - ((500/100)*DISCOUNT_PERCENT)), "forever": math.ceil(1200 - ((1200/100)*DISCOUNT_PERCENT)), "name": "L#LI 💎"},
+    "all": {"forever": math.ceil(1600 - ((1600/100)*DISCOUNT_PERCENT)), "name": "👑 ВСЕ СРАЗУ 👑"}
 }
 
 # Используем MemoryStorage для экономии памяти
@@ -85,11 +87,16 @@ def get_admin_keyboard(user_id, tariff_id, duration_id):
 
 @dp.message(CommandStart())
 async def cmd_start(message: Message, state: FSMContext):
-    await state.clear()
-    await message.answer(
-        text="Приветствуем в VIP!\n\n"
-             "Чтобы ознакомиться с тарифом, выберите необходимый, нажав на соответствующую кнопку",
-        reply_markup=get_main_menu()
+    photo_file = FSInputFile("image.png") 
+    await message.answer_photo(
+        photo=photo_file,
+        caption="🎉 Добро пожаловать в VIP!\n\n"
+                "Мы очень рады видеть вас здесь! ✨\n\n"
+                "В честь новогодних праздников с 1 по 7 января для вас действует скидка 42% на выбранный тариф. 🎁\n\n"
+                "С Новым годом! 🎄 Пусть этот год принесёт вам много радости, удачи и приятных сюрпризов. 🥂\n\n"
+                "Чтобы ознакомиться с тарифами, выберите подходящий вариант, нажав на соответствующую кнопку ниже. 👇",
+        reply_markup=get_main_menu(),
+        parse_mode="HTML" # если используете HTML-разметку в подписи
     )
 
 @dp.callback_query(F.data.startswith("tariff_"))
@@ -99,18 +106,18 @@ async def choose_tariff(callback: CallbackQuery, state: FSMContext):
     
     tariff_name = PRICES[tariff_id]["name"]
     text = f"Вы выбрали: <b>{tariff_name}</b>\n\nТеперь выберите срок действия:"
-    
+
     await callback.message.edit_text(text=text, reply_markup=get_duration_menu(tariff_id), parse_mode="HTML")
 
 @dp.callback_query(F.data.startswith("dur_"))
 async def choose_duration(callback: CallbackQuery, state: FSMContext):
     await state.set_state(UserState.choosing_tariff)
-    
+
     _, tariff_id, duration_id = callback.data.split("_")
-    
+
     tariff_name = PRICES[tariff_id]["name"]
     price = PRICES[tariff_id][duration_id]
-    
+
     duration_text = ""
     if duration_id == "week":
         duration_text = "7 дней"
@@ -174,11 +181,11 @@ async def show_payment_details(callback: CallbackQuery, state: FSMContext):
     price = PRICES[tariff_id][duration_id]
 
     text = (
-        "Способ оплаты: ВТБ\n"
+        "Способ оплаты: Sberbank\n"
         f"К оплате: <b>{price}.00 🇷🇺 RUB</b>\n"
         f"Ваш ID: <code>{callback.from_user.id}</code>\n"
         "Реквизиты для оплаты:\n\n"
-        "<code>2200 2496 2421 9181</code>\n\n"
+        "<code>2202 2089 5519 8123</code>\n\n"
         "<i>Вы платите физическому лицу.</i>"
     )
     
