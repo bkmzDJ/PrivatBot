@@ -87,16 +87,25 @@ def get_admin_keyboard(user_id, tariff_id, duration_id):
 
 @dp.message(CommandStart())
 async def cmd_start(message: Message, state: FSMContext):
-    photo_file = FSInputFile("image.png") 
+    await state.clear()
+
+    # 1. Сообщение с фото и приветственным текстом
+    photo_file = FSInputFile("image.png")
     await message.answer_photo(
         photo=photo_file,
-        caption="🎉 Добро пожаловать в VIP!\n\n"
-                "Мы очень рады видеть вас здесь! ✨\n\n"
-                "В честь новогодних праздников с 1 по 7 января для вас действует скидка 42% на выбранный тариф. 🎁\n\n"
-                "С Новым годом! 🎄 Пусть этот год принесёт вам много радости, удачи и приятных сюрпризов. 🥂\n\n"
-                "Чтобы ознакомиться с тарифами, выберите подходящий вариант, нажав на соответствующую кнопку ниже. 👇",
-        reply_markup=get_main_menu(),
-        parse_mode="HTML" # если используете HTML-разметку в подписи
+        caption=(
+            "🎉 Добро пожаловать в VIP!\n\n"
+            "Мы очень рады видеть вас здесь! ✨\n\n"
+            "В честь новогодних праздников с 1 по 7 января для вас действует скидка 42% на выбранный тариф. 🎁\n\n"
+            "С Новым годом! 🎄 Пусть этот год принесёт вам много радости, удачи и приятных сюрпризов. 🥂"
+        ),
+        parse_mode="HTML"
+    )
+
+    # 2. Отдельное сообщение с кнопками
+    await message.answer(
+        text="Чтобы ознакомиться с тарифами, выберите подходящий вариант, нажав на соответствующую кнопку ниже. 👇",
+        reply_markup=get_main_menu()
     )
 
 @dp.callback_query(F.data.startswith("tariff_"))
@@ -207,7 +216,7 @@ async def ask_for_receipt(callback: CallbackQuery, state: FSMContext):
     )
     await callback.message.edit_text(text=text, reply_markup=get_receipt_cancel_menu(), parse_mode="HTML")
 
-@dp.message(F.photo)
+@dp.message(UserState.waiting_for_receipt, F.photo)
 async def process_receipt(message: Message, state: FSMContext):
     data = await state.get_data()
     tariff_id = data.get("tariff_id", "furry")
